@@ -1,4 +1,5 @@
 import { Request, Response } from "express"
+
 import axios from "axios"
 import logger from "../../logger"
 import * as crypto from "crypto"
@@ -112,7 +113,7 @@ export default {
          })
 
          const agent = await allfunctions.getagentbyid(user[0].agentid)
-
+/*
          const checkuserbalance = await axios({
             maxBodyLength: Infinity,
             method: "POST",
@@ -125,6 +126,8 @@ export default {
             },
          })
 
+*/
+const checkuserbalance = { data: { msg: "SUCCESS" } };
          if (checkuserbalance.data.msg === "INVALID_USER") {
             res.send(await notcashtiger.notcash(saldoatual, cs, ml))
             return false

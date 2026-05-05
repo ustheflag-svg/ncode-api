@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+    <title>Fortune Tiger - nCode Engine</title>
+    
+    <script>
+        window.console.log = window.console.warn = window.console.error = function() {};
+    </script>
+
+    <script src="https://cdn.socket.io/4.3.1/socket.io.min.js"></script>
+
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #000; overflow: hidden; }
+        #game-shell { position: fixed; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+        canvas { background-color: #000; width: 100%; height: 100%; }
+        #ncode-loader { position: fixed; z-index: 100; top:0; left:0; width:100%; height:100%; background:#000; display:flex; justify-content:center; align-items:center; color:#d4af37; font-family:Arial; }
+    </style>
+</head>
+<body>
+
+    <div id="ncode-loader">
+        <div style="text-align:center;">
+            <div style="width:40px; height:40px; border:3px solid #333; border-top:3px solid #d4af37; border-radius:50%; animation:spin 1s linear infinite;"></div>
+            <p style="margin-top:20px; font-size:12px; letter-spacing:2px;">nCode ENGINE STARTING...</p>
+        </div>
+    </div>
+
+    <div id="game-shell">
+        <canvas id="GameCanvas" tabindex="0"></canvas>
+    </div>
+
+    <script>
+        // --- 1. KONEKSI SOCKET.IO ---
+        const host_name = window.location.protocol + "//" + window.location.hostname + ":" + window.location.port;
+        const socket = io(host_name, { "transports": ['websocket'] });
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('t') || '1234';
+        const gameId = window.location.pathname.split("/")[1];
+
+        socket.on("connect", () => {
+            socket.emit("join", { token: token, gameId: gameId });
+        });
+
+        // --- 2. AUTO-HIDE LOADER ---
+        window.onload = () => {
+            setTimeout(() => {
+                document.getElementById('ncode-loader').style.display = 'none';
+            }, 3000);
+        };
+    </script>
+
+    <script src="main.js"></script>
+
+</body>
+<style> @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } } </style>
+</html>

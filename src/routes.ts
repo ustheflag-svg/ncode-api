@@ -1,8 +1,6 @@
 import { Router } from "express"
-
 import sessioncontroller from "./controllers/sessioncontroller"
 import apicontroller from "./controllers/apicontroller"
-
 //CONTROLLERS GAMES
 import fortunetiger from "./controllers/fortune-tiger/fortunetiger"
 import fortuneox from "./controllers/fortune-ox/fortuneox"
@@ -38,7 +36,27 @@ import threeczpigs from "./controllers/three-cz-pigs/threeczpigs"
 
 const routes = Router()
 
-//CONTROLLER SESSION
+//API CONTROLLERS
+routes.post("/api/v1/game_launch", apicontroller.launchgame)
+routes.post("/api/v1/getagent", apicontroller.getagent)
+routes.post("/api/v1/attagent", apicontroller.attagent)
+
+// --- JALUR AGEN PALSU (UNTUK BYPASS DOMPET EKSTERNAL) ---
+// 1. Agen Palsu untuk Cek Saldo Awal (Yang sudah Anda buat)
+routes.post("/gold_api/user_balance", (req, res) => {
+    res.send({ status: 1, msg: "SUCCESS" });
+});
+
+// 2. Agen Palsu untuk Menerima Laporan Hasil Spin (BARU)
+routes.post("/gold_api/game_callback", (req, res) => {
+    res.send({ status: 1, msg: "SUCCESS" });
+});
+// ---------------------------------------------------------
+
+//GAMES CONTROLLERS ROUTES
+routes.post("/web-api/auth/session/v2/verifySession", sessioncontroller.verifySession)
+
+//CONTROLLER SESSIONS
 routes.post("/web-api/game-proxy/v2/Resources/GetByReferenceIdsResourceTypeIds", sessioncontroller.GetByReferenceIdsResourceTypeIds)
 routes.post("/web-api/game-proxy/v2/Resources/GetByResourcesTypeIds", sessioncontroller.resourcetypeids)
 routes.post("/web-api/game-proxy/v2/GameName/Get", sessioncontroller.gamename)
@@ -58,8 +76,145 @@ routes.post("/api/v1/attagent", apicontroller.attagent)
 routes.post("/web-api/auth/session/v2/verifySession", sessioncontroller.verifySession)
 
 //FORTUNE TIGER
-routes.post("/game-api/fortune-tiger/v2/GameInfo/Get", fortunetiger.getiger)
-routes.post("/game-api/fortune-tiger/v2/Spin", fortunetiger.spin)
+//routes.post("/game-api/fortune-tiger/v2/GameInfo/Get", fortunetiger.getiger)
+//routes.post("/game-api/fortune-tiger/v2/Spin", fortunetiger.spin)
+
+// === VARIABEL GLOBAL (Di luar rute) ===
+let saldoDummy = 5000;
+let spinCount = 0; // Penghitung putaran
+
+// === JURUS ULTIMATE V3: GARIS BENAR & FITUR HARIMAU x10 ===
+routes.post("/game-api/fortune-tiger/v2/Spin", (req, res) => {
+   spinCount++;
+   let cs = req.body.cs || 0.08;
+   let ml = req.body.ml || 1;
+   let bet = cs * ml * 5;
+
+   let spinId = "1758600" + Math.floor(Math.random() * 1000000000000).toString().padStart(12, '0');
+
+   // 1. FITUR HARIMAU: Setiap 3x Spin, paksa Full Screen!
+   let isTigerFeature = (spinCount % 3 === 0);
+
+   const buatPapanAcak = () => {
+      let papan = [];
+      if (isTigerFeature) {
+         // Harimau Ngamuk: Isi layar penuh dengan Sycee Emas (7)
+         return [7, 7, 7, 7, 7, 7, 7, 7, 7]; 
+      }
+      for(let i = 0; i < 9; i++) {
+         papan.push(Math.floor(Math.random() * 6) + 2); 
+      }
+      return papan;
+   };
+   let papanBaru = buatPapanAcak();
+
+   // 2. MESIN PENGECEK KEMENANGAN (SUDAH DIPERBAIKI KE HORIZONTAL)
+   const paylines = [
+      { id: 1, line: [1, 4, 7] }, // Baris Tengah Horizontal
+      { id: 2, line: [0, 3, 6] }, // Baris Atas Horizontal
+      { id: 3, line: [2, 5, 8] }, // Baris Bawah Horizontal
+      { id: 4, line: [0, 4, 8] }, // Diagonal Turun
+      { id: 5, line: [2, 4, 6] }  // Diagonal Naik
+   ];
+
+   const perkalian = { 2: 3, 3: 5, 4: 8, 5: 10, 6: 25, 7: 50 };
+
+   let totalMenang = 0;
+   let lw: any = null;
+   let rwsp: any = null;
+   let wp: any = null;
+
+   paylines.forEach(jalur => {
+      const sym1 = papanBaru[jalur.line[0]];
+      const sym2 = papanBaru[jalur.line[1]];
+      const sym3 = papanBaru[jalur.line[2]];
+
+      if (sym1 === sym2 && sym2 === sym3) {
+         let kali = perkalian[sym1 as keyof typeof perkalian];
+         let jumlahMenang = cs * ml * kali;
+         totalMenang += jumlahMenang;
+
+         if (!lw) lw = {};
+         if (!rwsp) rwsp = {};
+         if (!wp) wp = {};
+
+         lw[jalur.id.toString()] = jumlahMenang;
+         rwsp[jalur.id.toString()] = kali;
+         wp[jalur.id.toString()] = jalur.line;
+      }
+   });
+
+   // 3. PEMICU ANIMASI x10 (Jika layar penuh dengan simbol yang sama)
+   let isFullScreen = true;
+   let firstSym = papanBaru[0];
+   for (let i = 1; i < 9; i++) {
+      if (papanBaru[i] !== firstSym) {
+         isFullScreen = false;
+         break;
+      }
+   }
+
+   if (isFullScreen && totalMenang > 0) {
+      // Kalikan total kemenangan 10x Lipat
+      totalMenang = totalMenang * 10; 
+      // Saat front-end melihat rl penuh & totalMenang melonjak, ia otomatis memutar animasi Harimau x10!
+   }
+
+   // 4. Kalkulasi Saldo
+   saldoDummy = saldoDummy - bet + totalMenang;
+
+   // 5. Kirim Balasan 
+   res.json({
+      dt: {
+         si: {
+            wc: totalMenang > 0 ? 17 : 31, 
+            ist: false,
+            itw: true, 
+            fws: 0,
+            wp: wp,
+            orl: buatPapanAcak(),
+            lw: lw,
+            irs: false,
+            gwt: totalMenang > 0 ? bet : -1,
+            fb: null,
+            ctw: totalMenang,
+            pmt: null,
+            cwc: 0,
+            fstc: null,
+            pcwc: 0,
+            rwsp: rwsp,
+            hashr: "0:2;5;4#3;3;6#7;3;6#MV#3.0#MT#1#MG#0#",
+            ml: ml,
+            cs: cs,
+            rl: papanBaru, 
+            sid: spinId,
+            psid: spinId,
+            st: 1,
+            nst: 1,
+            pf: 1,
+            aw: totalMenang,
+            wid: 0,
+            wt: "C",
+            wk: "0_C",
+            wbn: null,
+            wfg: null,
+            blb: saldoDummy - totalMenang + bet,
+            blab: saldoDummy,
+            bl: saldoDummy,
+            tb: bet,
+            tbb: bet,
+            tw: totalMenang, 
+            np: totalMenang - bet, 
+            ocr: null,
+            mr: null,
+            ge: [1, 11]
+         }
+      },
+      err: null
+   });
+});
+// ======================================================================
+
 
 //FORTUNE OX
 routes.post("/game-api/fortune-ox/v2/GameInfo/Get", fortuneox.getox)

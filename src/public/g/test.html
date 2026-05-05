@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Game Launch</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 5px;}
+        #hasil-box { 
+            background-color: #222; 
+            color: #0f0; 
+            padding: 15px; 
+            margin-top: 20px; 
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Uji Coba Endpoint: game_launch</h2>
+    <p>Meminta URL akses dan Token untuk Fortune Tiger</p>
+    
+    <button id="btn-launch">Dapatkan URL Game (Launch)</button>
+
+    <pre id="hasil-box">Hasil akan muncul di sini...</pre>
+
+    <script>
+        document.getElementById('btn-launch').addEventListener('click', async () => {
+            const hasilBox = document.getElementById('hasil-box');
+            hasilBox.innerText = "Meminta akses ke server... (Loading)";
+
+            try {
+                const urlAPI = 'http://localhost:3000/api/v1/game_launch'; 
+
+                // INI ADALAH PAYLOAD-NYA
+                const payload = {
+                    game_code: "fortune-tiger",  
+                    user_code: "pemain_test_01", 
+                    user_balance: 100000,        
+                    agentToken: "tk12345",       
+                    secretKey: "169a01c91744946f7cb356577200b789" 
+                };
+
+                const response = await fetch(urlAPI, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json' 
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                hasilBox.innerText = JSON.stringify(data, null, 4);
+                console.log("Sukses:", data);
+
+            } catch (error) {
+                hasilBox.innerText = "GAGAL TERHUBUNG!\n\nPesan Error: " + error.message;
+            }
+        });
+    </script>
+
+</body>
+</html>

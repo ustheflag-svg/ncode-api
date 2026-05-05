@@ -136,7 +136,20 @@ app.use((req: Request, res: Response, next) => {
 app.use(cors())
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
-app.use("/", express.static(path.join(__dirname, "public")))
+
+// Menambahkan Header Izin Khusus untuk Service Worker
+app.use(express.static(path.join(__dirname, 'public'), {
+    setHeaders: (res, filePath) => {
+        // Jika file yang diakses adalah file Javascript (termasuk Service Worker)
+        app.use(express.static(path.join(__dirname, 'public'), {
+    setHeaders: (res, filePath) => {
+        // Berikan izin khusus agar Service Worker bisa mengontrol folder utama (/)
+        if (filePath.endsWith('.js')) {
+            res.setHeader('Service-Worker-Allowed', '/');
+        }
+    }
+}));
+
 app.use(
    helmet.contentSecurityPolicy({
       directives: {

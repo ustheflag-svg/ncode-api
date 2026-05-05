@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Alat Tes Backend API JOHN</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #111; color: #fff; }
+        .box { background: #222; padding: 20px; border-radius: 8px; max-width: 600px; margin-bottom: 20px;}
+        input { padding: 10px; width: 80%; margin-bottom: 10px; }
+        button { padding: 10px 20px; cursor: pointer; background: #e6b800; color: #000; font-weight: bold; border: none; border-radius: 5px; margin-right: 10px;}
+        button.spin { background: #ff4d4d; color: white; }
+        pre { background: #000; color: #0f0; padding: 15px; border-radius: 5px; overflow-x: auto; min-height: 100px; }
+    </style>
+</head>
+<body>
+
+    <h2>🛠️ Panel Kontrol Backend (Sistem Dua Tiket)</h2>
+    
+    <div class="box">
+        <label>Masukkan Token Sesi (Dari test-launch):</label><br>
+        <input type="text" id="input-token" value=""><br>
+
+        <button id="btn-verify">1. Cek Sesi (Dapatkan ATK)</button>
+        <button id="btn-spin" class="spin">2. Putar Slot (SPIN!)</button>
+    </div>
+
+    <h3>Status ATK Rahasia: <span id="atk-status" style="color:red;">Belum didapatkan</span></h3>
+
+    <h3>Balasan dari Server:</h3>
+    <pre id="hasil-box">Menunggu perintah...</pre>
+
+    <script>
+        const hasilBox = document.getElementById('hasil-box');
+        const atkStatus = document.getElementById('atk-status');
+        
+        // Variabel untuk menyimpan ATK (Access Token Key)
+        let rahasiaATK = "";
+
+        // Fungsi 1: Cek Sesi
+        document.getElementById('btn-verify').addEventListener('click', async () => {
+            hasilBox.innerText = "Mengirim permintaan verifySession...";
+            const token = document.getElementById('input-token').value;
+            
+            try {
+                const res = await fetch('http://localhost:3000/web-api/auth/session/v2/verifySession', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ tk: token, gi: "126" }) 
+                });
+                const data = await res.json();
+                
+                // CURI ATK DARI BALASAN SERVER
+                if(data.dt && data.dt.tk) {
+                    rahasiaATK = data.dt.tk;
+                    atkStatus.innerText = rahasiaATK;
+                    atkStatus.style.color = "lime";
+                }
+
+                hasilBox.innerText = JSON.stringify(data, null, 4);
+            } catch (err) {
+                hasilBox.innerText = "Error: " + err.message;
+            }
+        });
+
+        // Fungsi 2: Tarik Tuas (Spin) menggunakan ATK
+        document.getElementById('btn-spin').addEventListener('click', async () => {
+            if(!rahasiaATK) {
+                alert("Anda harus menekan tombol 1 (Cek Sesi) terlebih dahulu agar kita mendapatkan ATK!");
+                return;
+            }
+
+            hasilBox.innerText = "Mengirim perintah Spin menggunakan ATK: " + rahasiaATK + "...";
+            
+            try {
+                const res = await fetch('http://localhost:3000/game-api/fortune-tiger/v2/Spin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ 
+                        atk: rahasiaATK, // MENGGUNAKAN TIKET MAIN (ATK)
+                        cs: 0.1,         // Coin Size 
+                        ml: 10,          // Multiplier Level
+                        c: "BRL"
+                    }) 
+                });
+                const data = await res.json();
+                hasilBox.innerText = JSON.stringify(data, null, 4);
+            } catch (err) {
+                hasilBox.innerText = "Error: " + err.message;
+            }
+        });
+    </script>
+</body>
+</html>
